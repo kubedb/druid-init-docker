@@ -7,7 +7,9 @@ TAG        ?= $(shell git describe --tags --exact-match --abbrev=0 2>/dev/null |
 
 DOCKER_PLATFORMS := linux/amd64 linux/arm64
 PLATFORM         ?= linux/$(subst x86_64,amd64,$(subst aarch64,arm64,$(shell uname -m)))
-DRUID_VERSION    ?= 35.0.1
+# The release tag is the Druid version (e.g. tag 39.0.0 builds on apache/druid:39.0.0).
+# Untagged builds (CI on PRs, local) fall back to the latest supported version.
+DRUID_VERSION    ?= $(if $(TAG),$(TAG),39.0.0)
 VERSION          = $(TAG)_$(subst /,_,$(PLATFORM))
 MYSQL_CONNECTOR_VERSION ?= 5.1.49
 MYSQL_CONNECTOR_URL ?= https://repo1.maven.org/maven2/mysql/mysql-connector-java/$(MYSQL_CONNECTOR_VERSION)/mysql-connector-java-$(MYSQL_CONNECTOR_VERSION).jar
@@ -34,7 +36,7 @@ all-push: $(addprefix push-, $(subst /,_,$(DOCKER_PLATFORMS)))
 .PHONY: container
 container:
 	@echo "container: $(IMAGE):$(VERSION)"
-	@rm -rf bin/.dockerfile;                                              \
+	@mkdir -p bin; rm -rf bin/.dockerfile;                                \
 	sed                                                                   \
 	    -e 's|{DRUID_VERSION}|$(DRUID_VERSION)|g'       				  \
 	    -e 's|{MYSQL_CONNECTOR_URL}|$(MYSQL_CONNECTOR_URL)|g'             \
