@@ -17,20 +17,19 @@ output_file=$3
 # Exit if $master_file doesn't exist
 # Exit if $slave_file doesn't exist
 # Delete the previous output file if exists
-if [ ! -e $master_file ]; then
+if [ ! -e $master_file ] ; then
     exit
-elif [ ! -e $slave_file ]; then
+elif [ ! -e $slave_file ] ; then
     echo 'Unable to merge custom configuration property files: $slave_file does not exist'
     exit
-else
-    [ -e $output_file ]
+else [ -e $output_file ]
     rm -rf "$output_file"
 fi
 echo "Merging custom config with default config"
 # The contents of the master_file are read into the master_file_a array and
 # The contents of the slave_file are read into the slave_file_a array.
-readarray master_file_a <"$master_file"
-readarray slave_file_a <"$slave_file"
+readarray master_file_a < "$master_file"
+readarray slave_file_a < "$slave_file"
 # This script declares an associative array named "all_properties".
 declare -A all_properties
 # The script loops through each line of the master file and extracts the property name and value.
@@ -39,14 +38,14 @@ declare -A all_properties
 # All the master file property names and values will be preserved
 for master_file_line in "${master_file_a[@]}"; do
     # This line of code extracts the property name from a line in a file and removes any whitespace characters.
-    master_property_name=$(echo $master_file_line | cut -d = -f1 | tr -d '[:space:]')
+    master_property_name=`echo $master_file_line | cut -d = -f1 | tr -d '[:space:]'`
     # If it contains whitespace or comment, the loop continues to the next iteration.
     if [[ $master_property_name =~ $WHITESPACE_REGEX || $master_property_name =~ COMMENT_LINE_REGEX ]]; then
         continue
     fi
     # Only attempt to get the property value if it exists
     if [[ $master_file_line =~ $HAS_VALUE_REGEX ]]; then
-        master_property_value=$(echo $master_file_line | cut -d = -f2-)
+        master_property_value=`echo $master_file_line | cut -d = -f2-`
         all_properties[$master_property_name]=$master_property_value
     fi
 done
@@ -55,26 +54,26 @@ done
 # The loop skips any lines that contain whitespace or are commented out.
 # The loop also skips any lines that do not have a value.
 for slave_file_line in "${slave_file_a[@]}"; do
-    slave_property_name=$(echo $slave_file_line | cut -d = -f1 | tr -d '[:space:]')
+    slave_property_name=`echo $slave_file_line | cut -d = -f1 | tr -d '[:space:]'`
     # If it contains whitespace or comment, the loop continues to the next iteration.
     if [[ $slave_property_name =~ $WHITESPACE_REGEX || $slave_property_name =~ $COMMENT_LINE_REGEX ]]; then
         continue
     fi
     # Only attempt to get the property value if it exists
     if [[ $slave_file_line =~ $HAS_VALUE_REGEX ]]; then
-        slave_property_value=$(echo $slave_file_line | cut -d = -f2-)
+        slave_property_value=`echo $slave_file_line | cut -d = -f2-`
     else
         continue
     fi
     # If the slave property name is not already set in the all_properties array, then set it to the slave property value.
     if [ ! ${all_properties[$slave_property_name]+_ } ]; then
-        all_properties[$slave_property_name]=$slave_property_value
+       all_properties[$slave_property_name]=$slave_property_value
     fi
 done
 # This loop iterates over all the keys in the associative array 'all_properties' and
 # Appends the key-value pairs to the output file.
 for key in "${!all_properties[@]}"; do
-    echo "$key=${all_properties[$key]}" >>"$output_file"
+    echo "$key=${all_properties[$key]}" >> "$output_file"
 done
 # It moves the output file to the slave file location.
 mv "$output_file" "$slave_file"
