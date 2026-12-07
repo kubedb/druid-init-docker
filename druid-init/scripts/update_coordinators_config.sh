@@ -46,8 +46,6 @@ for master_file_line in "${master_file_a[@]}"; do
     # Only attempt to get the property value if it exists
     if [[ $master_file_line =~ $HAS_VALUE_REGEX ]]; then
         master_property_value=`echo $master_file_line | cut -d = -f2-`
-        if [ $master_property_value == "druid.coordinator.asOverlord.overlordService" ]; then
-
         all_properties[$master_property_name]=$master_property_value
     fi
 done
